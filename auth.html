@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Login | SHOPEASY</title>
+    <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+    <style>
+        .auth-wrapper {
+            height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: var(--bg);
+            padding: 20px;
+        }
+        .auth-card {
+            width: 100%;
+            max-width: 400px;
+            background: var(--card);
+            padding: 40px;
+            border-radius: var(--radius);
+            border: 1px solid var(--glass);
+            box-shadow: var(--shadow);
+            text-align: center;
+        }
+        .auth-card h2 { font-size: 28px; margin-bottom: 8px; color: var(--text); }
+        .input-group { text-align: left; margin-top: 20px; }
+        .input-group label { display: block; font-size: 14px; color: var(--muted); margin-bottom: 5px; }
+        .input-group input {
+            width: 100%;
+            padding: 12px;
+            background: var(--bg);
+            border: 1px solid var(--glass);
+            border-radius: 8px;
+            color: var(--text);
+            outline: none;
+            transition: 0.3s;
+        }
+        .input-group input:focus { border-color: var(--primary); }
+        .error-box {
+            background: rgba(255, 77, 77, 0.1);
+            color: #ff4d4d;
+            padding: 10px;
+            border-radius: 8px;
+            font-size: 13px;
+            margin-top: 15px;
+            display: none;
+            border: 1px solid rgba(255, 77, 77, 0.2);
+        }
+        .toggle-link {
+            margin-top: 25px;
+            font-size: 14px;
+            color: var(--primary);
+            cursor: pointer;
+            display: inline-block;
+        }
+        .toggle-link:hover { text-decoration: underline; }
+    </style>
+</head>
+<body class="dark">
+
+<div class="auth-wrapper">
+    <div class="auth-card">
+        <div class="logo" style="margin: 0 auto 20px;">AT</div>
+        <h2 id="authTitle">Welcome Back</h2>
+        <p class="muted" id="authDesc">Login to start shopping</p>
+
+        <div id="errorMsg" class="error-box"></div>
+
+        <form id="loginForm">
+            <div class="input-group">
+                <label><i class="fa-solid fa-user"></i> Username</label>
+                <input type="text" id="username" placeholder="Enter your username" required>
+            </div>
+            <div class="input-group" style="margin-top: 15px;">
+                <label><i class="fa-solid fa-lock"></i> Password</label>
+                <input type="password" id="password" placeholder="••••••••" required>
+            </div>
+            <button type="submit" class="btn btn-primary" style="width: 100%; margin-top: 30px; padding: 15px; font-weight: 700;">
+                CONTINUE
+            </button>
+        </form>
+
+        <div class="toggle-link" onclick="toggleAuth()" id="toggleBtn">
+            Don't have an account? Create one
+        </div>
+    </div>
+</div>
+
+<script>
+    let isLogin = true;
+    const API_BASE = "http://127.0.0.1:5000";
+
+    // Toggle between Login and Signup UI
+    function toggleAuth() {
+        isLogin = !isLogin;
+        document.getElementById('authTitle').innerText = isLogin ? "Welcome Back" : "Create Account";
+        document.getElementById('authDesc').innerText = isLogin ? "Login to start shopping" : "Join SHOPEASY today";
+        document.getElementById('toggleBtn').innerText = isLogin ? "Don't have an account? Create one" : "Already have an account? Login";
+    }
+
+    // Handle Form Submission
+    document.getElementById('loginForm').onsubmit = async (e) => {
+        e.preventDefault();
+        const errorDiv = document.getElementById('errorMsg');
+        errorDiv.style.display = 'none';
+
+        const userVal = document.getElementById('username').value;
+        const passVal = document.getElementById('password').value;
+
+        const endpoint = isLogin ? '/login' : '/signup';
+
+        try {
+            const response = await fetch(`${API_BASE}${endpoint}`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ username: userVal, password: passVal })
+            });
+
+            const data = await response.json();
+
+            if (response.ok) {
+                if (isLogin) {
+                    // Success! Store the user object in LocalStorage
+                    // This includes username and role (1 for admin, 0 for user)
+                    localStorage.setItem('user', JSON.stringify(data));
+                    
+                    // EVERYONE goes to index.html as requested
+                    window.location.href = 'index.html';
+                } else {
+                    alert("Registration successful! Please login now.");
+                    toggleAuth(); // Switch back to login mode
+                }
+            } else {
+                errorDiv.innerText = data.message || "Invalid credentials. Please try again.";
+                errorDiv.style.display = 'block';
+            }
+        } catch (err) {
+            errorDiv.innerText = "Error: Backend server is not running!";
+            errorDiv.style.display = 'block';
+        }
+    };
+</script>
+
+</body>
+</html>
